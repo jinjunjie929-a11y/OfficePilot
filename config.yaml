@@ -1,0 +1,53 @@
+project:
+  name: OfficePilot
+  output_dir: outputs
+  log_dir: outputs/logs
+
+logging:
+  level: INFO
+  file_name: officepilot.log
+
+file_automation:
+  rename_digits: 3
+  duplicate_hash_algorithm: sha256
+  large_file_warning_mb: 100
+  categories:
+    documents:
+      - .doc
+      - .docx
+      - .pdf
+      - .txt
+      - .md
+      - .ppt
+      - .pptx
+    spreadsheets:
+      - .xls
+      - .xlsx
+      - .csv
+      - .tsv
+    images:
+      - .jpg
+      - .jpeg
+      - .png
+      - .gif
+      - .bmp
+      - .webp
+    archives:
+      - .zip
+      - .rar
+      - .7z
+      - .tar
+      - .gz
+    code:
+      - .py
+      - .js
+      - .ts
+      - .html
+      - .css
+      - .json
+      - .yaml
+      - .yml
+
+excel_analysis:
+  max_header_scan_rows: 20
+  chart_max_numeric_columns: 6
