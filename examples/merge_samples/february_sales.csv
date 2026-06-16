@@ -1,0 +1,5 @@
+Region,Product,Sales,Quantity,Discount
+East,Laptop,13500,7,0.05
+West,Monitor,5200,13,0.10
+North,Mouse,900,18,0.00
+South,Keyboard,1700,17,0.08

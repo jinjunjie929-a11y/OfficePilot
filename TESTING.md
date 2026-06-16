@@ -1,70 +1,34 @@
 # OfficePilot 测试指南
 
-本文档用于在本地验证 OfficePilot 的命令行版、tkinter GUI 版以及核心功能是否可正常运行。所有命令默认在项目根目录执行。
+所有命令默认在项目根目录执行。
 
-## 1. 测试数据路径
-
-项目内置以下测试数据：
-
-| 测试对象 | 路径 | 用途 |
-| --- | --- | --- |
-| Excel 示例文件 | `examples/sample_sales.xlsx` | 测试 Excel 数据分析、图表生成和 Markdown 报告导出 |
-| 文件自动化示例目录 | `examples/sample_files` | 测试文件分类和重复文件扫描 |
-| 重命名临时目录 | `outputs/rename_test` | 建议复制生成，用于测试批量重命名，避免修改原始示例 |
-| 输出目录 | `outputs` | 保存测试生成的报告、图表、日志和分类结果 |
-
-## 2. 创建虚拟环境
-
-Windows PowerShell：
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-macOS / Linux：
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-成功判断标准：
-
-- 命令行前出现虚拟环境标识，例如 `(.venv)`。
-- 执行 `python --version` 可以正常显示 Python 版本。
-
-## 3. 安装依赖
+## 1. 安装依赖
 
 ```bash
 pip install -r requirements.txt
 ```
 
-成功判断标准：
+成功标准：
 
-- 安装过程没有报错。
-- 可执行以下命令验证核心依赖：
-
-```bash
-python -c "import pandas, openpyxl, matplotlib, yaml; print('dependencies ok')"
-```
-
-终端输出 `dependencies ok` 即表示依赖安装成功。
-
-## 4. 基础语法检查
+- 安装过程无报错；
+- 以下命令输出 `dependencies ok`：
 
 ```bash
-python -m compileall officepilot main.py gui.py
+python -c "import pandas, openpyxl, matplotlib, yaml, pypdf, docx; print('dependencies ok')"
 ```
 
-成功判断标准：
+## 2. 语法检查
 
-- 命令正常结束。
-- 没有 `SyntaxError`、`ImportError` 或其他异常。
+```bash
+python -m compileall .
+```
 
-## 5. 命令行版测试
+成功标准：
 
-启动命令：
+- 命令正常结束；
+- 没有 `SyntaxError` 或未处理异常。
+
+## 3. 命令行入口
 
 ```bash
 python main.py
@@ -72,24 +36,20 @@ python main.py
 
 测试步骤：
 
-1. 运行 `python main.py`。
-2. 确认终端显示 OfficePilot 菜单。
-3. 输入 `5`。
-4. 回车退出。
+1. 确认终端显示 OfficePilot 菜单；
+2. 确认菜单包含 `Excel/CSV 数据分析并导出报告`、`批量合并 Excel/CSV 文件`、`Word/PDF 文档处理`；
+3. 输入 `6`，确认出现文档处理子菜单；
+4. 输入 `5` 返回主菜单；
+5. 输入 `7` 退出。
 
-成功判断标准：
+成功标准：
 
-- 能看到以下菜单项：
-  - `批量重命名文件`
-  - `按文件类型自动分类文件`
-  - `查找重复文件`
-  - `Excel 数据分析并导出 Markdown 报告`
-- 输入 `5` 后程序正常退出。
-- 没有 traceback 或未处理异常。
+- 菜单正常显示；
+- 文档处理子菜单正常显示；
+- 输入 `7` 后程序正常退出；
+- 无 traceback。
 
-## 6. GUI 版测试
-
-启动命令：
+## 4. GUI 入口
 
 ```bash
 python gui.py
@@ -97,200 +57,226 @@ python gui.py
 
 测试步骤：
 
-1. 运行 `python gui.py`。
-2. 确认窗口正常打开并居中显示。
-3. 确认界面包含两个页签：
-   - `办公自动化`
-   - `Excel 数据分析`
-4. 点击 `打开 outputs 文件夹`。
-5. 点击 `清空输出`。
+1. 确认窗口正常打开；
+2. 确认有 `办公自动化`、`Excel/CSV 数据分析`、`文档处理` 三个标签页；
+3. 在 `Excel/CSV 数据分析` 页确认存在 `生成 Word 报告` 复选框；
+4. 在 `文档处理` 页确认存在 `选择文件夹`、`选择多个文件`、`PDF 合并`、`PDF 拆分`、`PDF 提取文本`、`Word 信息提取`；
+5. 关闭窗口。
 
-成功判断标准：
+成功标准：
 
-- GUI 窗口可以正常启动。
-- 两个模块页签显示正常。
-- `打开 outputs 文件夹` 可以打开或尝试打开 `outputs` 目录。
-- `清空输出` 后输出框内容被清空。
-- 操作失败时会弹窗提示错误原因，而不是程序崩溃。
+- GUI 不崩溃；
+- 控件显示完整；
+- 操作失败时弹窗显示错误原因；
+- 文档任务执行时界面不会卡死。
 
-## 7. 批量重命名测试
+## 5. Excel/CSV 回归测试
 
-为避免修改原始示例目录，先复制测试目录。
+### Excel 分析
 
-Windows PowerShell：
-
-```powershell
-Copy-Item examples\sample_files outputs\rename_test -Recurse -Force
-```
-
-macOS / Linux：
-
-```bash
-cp -R examples/sample_files outputs/rename_test
-```
-
-### 命令行测试步骤
-
-1. 运行 `python main.py`。
-2. 输入 `1`，选择批量重命名。
-3. 输入 `outputs/rename_test`。
-4. 文件名前缀输入 `demo`。
-5. 查看 dry-run 预览。
-6. 如只测试预览，输入 `n` 取消实际重命名。
-7. 如测试实际执行，重新运行并在确认时输入 `y`。
-
-### GUI 测试步骤
-
-1. 运行 `python gui.py`。
-2. 打开 `办公自动化` 页。
-3. 点击 `选择文件夹`，选择 `outputs/rename_test`。
-4. 在重命名前缀中输入 `demo`。
-5. 点击 `重命名预览`。
-6. 确认预览无误后，点击 `执行重命名`。
-7. 在二次确认弹窗中选择确认。
-
-成功判断标准：
-
-- dry-run 阶段生成 `outputs/batch_rename_dry_run_*.csv`。
-- 输出框或终端显示预览报告路径。
-- 实际执行前会出现二次确认。
-- 实际执行后生成 `outputs/batch_rename_*.csv`。
-- 文件名被改为类似 `demo_001.txt` 的格式。
-- 如目标文件名冲突，报告中应标记为 `conflict`，不会覆盖已有文件。
-
-## 8. 文件分类测试
-
-测试数据路径：
-
-```text
-examples/sample_files
-```
-
-### 命令行测试步骤
-
-1. 运行 `python main.py`。
-2. 输入 `2`，选择按文件类型自动分类。
-3. 输入 `examples/sample_files`。
-4. 分类方式输入 `copy`。
-
-### GUI 测试步骤
-
-1. 运行 `python gui.py`。
-2. 打开 `办公自动化` 页。
-3. 点击 `选择文件夹`，选择 `examples/sample_files`。
-4. 选择 `复制`。
-5. 点击 `文件分类`。
-
-成功判断标准：
-
-- 生成 `outputs/classify_files_*.csv`。
-- 生成 `outputs/classified_*` 目录。
-- 分类目录中应出现类似 `documents`、`spreadsheets`、`code` 的子目录。
-- GUI 输出框显示操作报告路径。
-- 操作成功后弹窗提示完成。
-- 如果输入目录为 `outputs` 或其子目录，程序应拒绝执行，避免重复分类输出目录。
-
-## 9. 重复文件扫描测试
-
-测试数据路径：
-
-```text
-examples/sample_files
-```
-
-### 命令行测试步骤
-
-1. 运行 `python main.py`。
-2. 输入 `3`，选择查找重复文件。
-3. 输入 `examples/sample_files`。
-
-### GUI 测试步骤
-
-1. 运行 `python gui.py`。
-2. 打开 `办公自动化` 页。
-3. 点击 `选择文件夹`，选择 `examples/sample_files`。
-4. 点击 `查找重复文件`。
-
-成功判断标准：
-
-- 生成 `outputs/duplicate_files_*.csv`。
-- 报告中应识别 `report.txt` 和 `report_copy.txt` 为重复文件。
-- GUI 输出框显示扫描报告路径。
-- 操作成功后弹窗提示完成。
-- 如果存在超过 `config.yaml` 中 `large_file_warning_mb` 阈值的大文件，程序会记录或提示扫描可能较慢。
-
-## 10. Excel 分析测试
-
-测试数据路径：
+测试文件：
 
 ```text
 examples/sample_sales.xlsx
 ```
 
-### 命令行测试步骤
+成功标准：
 
-1. 运行 `python main.py`。
-2. 输入 `4`，选择 Excel 数据分析。
-3. 输入 `examples/sample_sales.xlsx`。
-4. 工作表名称或序号直接回车。
+- 生成 `outputs/excel_analysis_*.md`；
+- 生成 `outputs/excel_analysis_*.xlsx`；
+- Excel 结果包含 `basic_info`、`missing_values`、`numeric_statistics`、`outliers`；
+- 输入分组字段时包含 `group_statistics`。
 
-### GUI 测试步骤
+### Word 报告自动生成
 
-1. 运行 `python gui.py`。
-2. 打开 `Excel 数据分析` 页。
-3. 点击 `选择文件`，选择 `examples/sample_sales.xlsx`。
-4. 工作表名称或序号保持为空。
-5. 点击 `一键分析`。
+命令行步骤：
 
-成功判断标准：
+1. 运行 `python main.py`；
+2. 输入 `4`；
+3. 输入 `examples/sample_sales.xlsx`；
+4. 工作表直接回车或输入 `1`；
+5. 分组字段输入 `Region`；
+6. 在 `是否生成 Word 报告` 提示中输入 `y`。
 
-- 生成 `outputs/excel_analysis_sample_sales_*.md`。
-- 生成 `outputs/charts_*` 图表目录。
-- 图表目录中包含 PNG 图表文件。
-- 输出框或终端显示：
-  - Markdown 报告路径；
-  - 图表数量；
-  - 数据行数和列数；
-  - 自动识别的表头位置。
-- GUI 操作成功后弹窗提示完成。
+GUI 步骤：
 
-## 11. 输出文件检查
+1. 运行 `python gui.py`；
+2. 打开 `Excel/CSV 数据分析` 页；
+3. 选择 `examples/sample_sales.xlsx`；
+4. 分组字段输入 `Region`；
+5. 勾选 `生成 Word 报告`；
+6. 点击 `一键分析`。
 
-运行任意功能后，检查 `outputs` 目录：
+成功标准：
 
-```bash
-ls outputs
+- 生成 `outputs/excel_analysis_*.docx`；
+- 命令行或 GUI 输出框显示 Word 报告路径；
+- Word 报告包含基本信息、字段列表、缺失值统计、数值描述性统计、异常值检测、分组统计和自动图表；
+- `.docx` 可使用 Word、WPS 或 LibreOffice 打开；
+- 不勾选或选择不生成时，不额外生成 Word 报告，原有 Markdown、Excel 和图表输出不受影响。
+
+### CSV 分析
+
+测试文件：
+
+```text
+examples/merge_samples/january_sales.csv
 ```
 
-Windows PowerShell：
+成功标准：
+
+- CSV 正常读取；
+- 输入 `Region` 后生成 `group_statistics`；
+- 无编码错误。
+
+### 批量合并
+
+测试文件夹：
+
+```text
+examples/merge_samples
+```
+
+成功标准：
+
+- 生成 `outputs/merged_excel_csv_*.xlsx`；
+- 生成 `outputs/merge_report_*.md`；
+- 合并结果包含 `source_file`、`Profit`、`Discount`；
+- 示例合并总行数为 8。
+
+## 6. PDF 合并测试
+
+准备至少两个 PDF 文件，放入一个测试文件夹，例如：
+
+```text
+outputs/pdf_test
+```
+
+命令行步骤：
+
+1. 运行 `python main.py`；
+2. 输入 `6`；
+3. 输入 `1`；
+4. 输入 PDF 测试文件夹路径，或输入多个 PDF 路径并用英文分号 `;` 分隔。
+
+GUI 步骤：
+
+1. 运行 `python gui.py`；
+2. 打开 `文档处理` 页；
+3. 点击 `选择文件夹` 或 `选择多个文件`；
+4. 点击 `PDF 合并`。
+
+成功标准：
+
+- 生成 `outputs/pdf_merged_*.pdf`；
+- 生成 `outputs/pdf_merge_report_*.xlsx`；
+- Excel 报告记录来源文件、每个文件页数和总页数；
+- 日志记录输出路径。
+
+## 7. PDF 拆分测试
+
+准备一个多页 PDF 文件。
+
+成功标准：
+
+- 生成 `outputs/pdf_split_<文件名>_<时间戳>/`；
+- 每页生成一个独立 PDF；
+- 生成 `outputs/pdf_split_report_*.xlsx`；
+- Excel 报告记录每页输出路径。
+
+## 8. PDF 文本提取测试
+
+准备一个包含可复制文本的 PDF 文件。
+
+成功标准：
+
+- 生成 `outputs/pdf_text_*.txt`；
+- 生成 `outputs/pdf_text_report_*.xlsx`；
+- TXT 文件包含按页分隔的文本；
+- Excel 报告记录页数、每页字符数和是否提取到文本。
+
+说明：
+
+- 扫描版 PDF 可能没有可提取文本，此时不会报错，但文本内容可能为空。
+- 当前版本不做 OCR，也不依赖外部网络服务。
+
+## 9. Word 基本信息提取测试
+
+准备一个或多个 `.docx` 文件。
+
+命令行步骤：
+
+1. 运行 `python main.py`；
+2. 输入 `6`；
+3. 输入 `4`；
+4. 输入 Word 文件夹路径，或输入多个 `.docx` 路径并用英文分号 `;` 分隔。
+
+GUI 步骤：
+
+1. 运行 `python gui.py`；
+2. 打开 `文档处理` 页；
+3. 点击 `选择文件夹` 或 `选择多个文件`；
+4. 点击 `Word 信息提取`。
+
+成功标准：
+
+- 生成 `outputs/word_info_report_*.xlsx`；
+- Excel 中包含 `file_name`、`file_path`、`paragraph_count`、`estimated_word_count`；
+- 单个文件失败不会导致整个批次崩溃，报告中会记录失败原因。
+
+## 10. 文件自动化回归测试
+
+### 批量重命名
+
+先复制测试目录：
 
 ```powershell
-Get-ChildItem outputs
+Copy-Item examples\sample_files outputs\rename_test -Recurse -Force
 ```
 
-成功判断标准：
+成功标准：
 
-- 对应功能生成了 CSV、Markdown 或 PNG 文件。
-- 日志文件存在：`outputs/logs/officepilot.log`。
+- dry-run 生成 `outputs/batch_rename_dry_run_*.csv`；
+- 实际执行前有确认；
+- 实际执行生成 `outputs/batch_rename_*.csv`；
+- 冲突文件不会被覆盖。
 
-查看最近日志：
+### 文件分类
+
+测试目录：
+
+```text
+examples/sample_files
+```
+
+成功标准：
+
+- 生成 `outputs/classify_files_*.csv`；
+- 生成 `outputs/classified_*` 目录；
+- GUI 和命令行均显示报告路径。
+
+### 重复文件扫描
+
+测试目录：
+
+```text
+examples/sample_files
+```
+
+成功标准：
+
+- 生成 `outputs/duplicate_files_*.csv`；
+- 示例中的重复文本文件被识别；
+- 无未处理异常。
+
+## 11. 日志检查
 
 ```powershell
-Get-Content outputs\logs\officepilot.log -Tail 20
+Get-Content outputs\logs\officepilot.log -Tail 30
 ```
 
-日志成功判断标准：
+成功标准：
 
-- 包含操作执行记录。
-- 包含生成报告的路径。
-- 如果有异常或警告，应记录清楚原因。
-
-## 12. 常见失败情况
-
-| 问题 | 可能原因 | 处理方式 |
-| --- | --- | --- |
-| `ModuleNotFoundError` | 未安装依赖或虚拟环境未激活 | 激活虚拟环境后运行 `pip install -r requirements.txt` |
-| GUI 无法启动 | tkinter 不可用 | 检查 Python 是否包含 tkinter，Linux 可能需要安装系统包 |
-| Excel 无法读取 | 文件格式不支持或依赖缺失 | 确认文件为 `.xlsx`、`.xls`、`.xlsm`，并安装依赖 |
-| 文件分类被拒绝 | 输入目录是 `outputs` | 改用实际待整理目录，不要选择输出目录 |
-| 批量重命名未执行 | dry-run 后取消确认 | 在二次确认时选择继续执行 |
+- 日志记录 Excel/CSV、Word/PDF 或文件自动化操作；
+- 失败场景有明确错误原因；
+- 成功场景记录输出文件路径。

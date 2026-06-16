@@ -1,41 +1,26 @@
 # OfficePilot
 
-OfficePilot 是一个面向个人办公场景的 Python 自动化工具箱，定位为“个人办公自动化与 Excel 数据分析工具箱”。项目同时提供命令行界面和 tkinter 图形界面，适合用于日常文件整理、重复文件排查、Excel 数据质量检查、基础统计分析和自动化报告生成。
-
-本项目强调可直接运行、结构清晰、便于二次开发，适合作为 Python 办公自动化、数据分析和桌面工具开发方向的实践项目。
+OfficePilot 是一个面向个人办公场景的 Python 自动化工具箱，提供命令行和 tkinter GUI 两个入口。当前版本功能覆盖文件自动化、Excel/CSV 数据分析，以及 v1.2 新增的 Word/PDF 批量文档处理。
 
 ## 功能总览
 
-| 模块 | 功能 | 输出结果 |
+| 模块 | 功能 | 输出 |
 | --- | --- | --- |
-| 办公自动化 | 批量重命名文件，支持 dry-run 预览和冲突检测 | CSV 操作报告 |
-| 办公自动化 | 按文件类型自动分类，支持复制或移动 | 分类后的文件目录、CSV 操作报告 |
-| 办公自动化 | 基于哈希值查找重复文件，支持大文件提示 | CSV 扫描报告 |
-| Excel 数据分析 | 读取 Excel 文件并自动识别表头 | Markdown 分析报告 |
-| Excel 数据分析 | 统计缺失值、数值列描述性统计 | Markdown 分析报告 |
-| Excel 数据分析 | 自动生成缺失值图、直方图、相关性热力图 | PNG 图表文件 |
-| 运行界面 | 命令行菜单和 tkinter GUI 双入口 | 终端输出或 GUI 状态提示 |
-| 日志系统 | 记录运行状态、错误和输出路径 | `outputs/logs/officepilot.log` |
-
-## 项目截图
-
-截图占位路径如下，后续可将实际运行截图放入对应位置：
-
-```text
-docs/images/gui_home.png
-docs/images/excel_report.png
-```
-
-建议截图内容：
-
-- `docs/images/gui_home.png`：OfficePilot GUI 主界面。
-- `docs/images/excel_report.png`：Excel 分析生成的 Markdown 报告或图表结果。
+| 文件自动化 | 批量重命名，支持 dry-run 预览和冲突检测 | CSV 操作报告 |
+| 文件自动化 | 按文件类型自动分类，支持复制或移动 | 分类目录、CSV 操作报告 |
+| 文件自动化 | 基于哈希查找重复文件，支持大文件提示 | CSV 扫描报告 |
+| Excel/CSV 分析 | 读取 `.xlsx`、`.xls`、`.xlsm`、`.csv` | Markdown 报告、Excel 分析结果、可选 Word 报告 |
+| Excel/CSV 分析 | 缺失值、数值统计、分组统计、IQR 异常值检测 | Excel Sheet、Markdown 摘要、PNG 图表、Word 汇报文档 |
+| Excel/CSV 合并 | 合并文件夹下的 Excel/CSV，自动补齐列并添加 `source_file` | 合并 Excel、Markdown 合并报告 |
+| Word/PDF 文档处理 | PDF 合并、PDF 拆分、PDF 文本提取、Word 基本信息提取 | PDF、TXT、Excel 结果 |
+| GUI | 办公自动化、Excel/CSV 数据分析、文档处理三个标签页 | 输出框、弹窗提示、后台线程执行 |
 
 ## 环境要求
 
 - Python 3.10 或更高版本
 - Windows、macOS 或 Linux
-- tkinter：Python 标准库组件，部分 Linux 环境可能需要额外安装系统包
+- tkinter（Python 标准库组件，部分 Linux 发行版需要单独安装系统包）
+- 不使用收费 API，不依赖外部网络服务
 
 安装依赖：
 
@@ -43,233 +28,176 @@ docs/images/excel_report.png
 pip install -r requirements.txt
 ```
 
-建议使用虚拟环境：
+v1.2 文档处理依赖：
 
-```bash
-python -m venv .venv
-```
+- `pypdf`：PDF 合并、拆分、文本提取
+- `python-docx`：Word `.docx` 基本信息提取
 
-Windows PowerShell：
+## 命令行运行
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-macOS / Linux：
-
-```bash
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-## 命令行运行方式
-
-在项目根目录运行：
+在项目根目录执行：
 
 ```bash
 python main.py
 ```
 
-命令行菜单：
+菜单包含：
 
 ```text
 1. 批量重命名文件
 2. 按文件类型自动分类文件
 3. 查找重复文件
-4. Excel 数据分析并导出 Markdown 报告
-5. 退出
+4. Excel/CSV 数据分析并导出报告
+5. 批量合并 Excel/CSV 文件
+6. Word/PDF 文档处理
+7. 退出
 ```
 
-按提示输入文件夹路径或 Excel 文件路径即可。所有报告、图表和日志默认保存到 `outputs` 目录。
+`Word/PDF 文档处理` 子菜单包含：
 
-## GUI 运行方式
+```text
+1. PDF 合并
+2. PDF 拆分
+3. PDF 提取文本
+4. Word 基本信息提取
+5. 返回主菜单
+```
 
-在项目根目录运行：
+PDF 合并和 Word 信息提取支持输入一个文件夹，也支持输入多个文件路径，多个路径使用英文分号 `;` 分隔。
+
+## GUI 运行
+
+在项目根目录执行：
 
 ```bash
 python gui.py
 ```
 
-GUI 包含两个模块：
+GUI 包含三个标签页：
 
-- `办公自动化`：选择文件夹后，可执行批量重命名预览、实际重命名、文件分类和重复文件查找。
-- `Excel 数据分析`：选择 Excel 文件后，可一键生成 Markdown 分析报告和基础图表。
+- `办公自动化`：批量重命名预览、执行重命名、文件分类、重复文件扫描。
+- `Excel/CSV 数据分析`：文件选择、工作表名称或序号、分组字段、Word 报告开关、一键分析、批量合并。
+- `文档处理`：选择文件夹或多个 Word/PDF 文件，执行 PDF 合并、PDF 拆分、PDF 提取文本、Word 信息提取。
 
-GUI 支持：
+长任务通过后台线程执行。操作完成后，输出框会显示生成的 PDF、TXT、Excel、Markdown 或图表路径；失败时会弹窗显示错误原因。
 
-- 操作前路径检查；
-- 操作成功弹窗提示；
-- 操作失败弹窗显示错误原因；
-- 输出框展示报告和图表路径；
-- `清空输出`；
-- `打开 outputs 文件夹`；
-- 批量重命名执行前二次确认。
+## v1.1 Excel/CSV 分析
 
-## 示例测试流程
+- 支持 `.xlsx`、`.xls`、`.xlsm`、`.csv`。
+- CSV 默认使用 `utf-8-sig` 编码读取，失败后自动尝试 `gbk`。
+- 分组字段可选，输入后对所有数值列计算 `sum`、`mean`、`count`。
+- 使用 IQR 方法检测数值列异常值。
+- 分析结果额外导出 Excel，至少包含 `basic_info`、`missing_values`、`numeric_statistics`、`outliers`，输入分组字段时包含 `group_statistics`。
+- 可选生成 Word 报告，报告包含标题、基本信息、字段列表、缺失值统计、数值描述性统计、异常值检测、分组统计和自动图表，适合工作汇报场景。
 
-项目内置示例数据，可用于快速验证功能。
+批量合并会读取指定文件夹下的 `.xlsx`、`.xls`、`.xlsm`、`.csv` 文件；列名不完全一致时按列名并集合并，缺失位置保留为空值，并新增 `source_file` 列。
 
-### 1. Excel 分析测试
+示例数据：
 
-命令行方式：
-
-```bash
-python main.py
+```text
+examples/sample_sales.xlsx
+examples/merge_samples/january_sales.csv
+examples/merge_samples/february_sales.csv
 ```
 
-操作步骤：
+### Word 报告自动生成
 
-1. 输入 `4`，选择 Excel 数据分析。
-2. 输入 `examples/sample_sales.xlsx`。
-3. 工作表名称或序号直接回车。
-4. 查看 `outputs` 中生成的 Markdown 报告和 PNG 图表。
+命令行执行 Excel/CSV 分析时，可按提示选择是否生成 Word 报告；GUI 中可在 `Excel/CSV 数据分析` 页勾选 `生成 Word 报告`。
 
-GUI 方式：
+生成的 Word 报告会保存到 `outputs/excel_analysis_<文件名>_<时间戳>.docx`，并插入本次分析自动生成的图表。输出框或命令行会同时显示 Markdown、Excel、Word 和图表路径。
 
-1. 运行 `python gui.py`。
-2. 打开 `Excel 数据分析` 页。
-3. 点击 `选择文件`，选择 `examples/sample_sales.xlsx`。
-4. 点击 `一键分析`。
-5. 在输出框查看 Markdown 报告路径和图表数量。
+示例输出：
 
-### 2. 文件分类测试
-
-命令行方式：
-
-```bash
-python main.py
+```text
+outputs/excel_analysis_sample_sales_20260616_230000.md
+outputs/excel_analysis_sample_sales_20260616_230000.xlsx
+outputs/excel_analysis_sample_sales_20260616_230000.docx
+outputs/charts_sample_sales_20260616_230000/*.png
 ```
 
-操作步骤：
+## v1.2 Word/PDF 文档处理
 
-1. 输入 `2`，选择按文件类型自动分类。
-2. 输入 `examples/sample_files`。
-3. 输入 `copy`，或直接回车使用默认复制模式。
-4. 查看 `outputs/classified_时间戳` 和 `outputs/classify_files_时间戳.csv`。
+### PDF 合并
 
-GUI 方式：
+- 输入一个 PDF 文件夹，或选择多个 PDF 文件；
+- 按文件名排序或选择顺序合并；
+- 输出 `outputs/pdf_merged_*.pdf`；
+- 输出 `outputs/pdf_merge_report_*.xlsx`，记录来源文件、页数和总页数。
 
-1. 运行 `python gui.py`。
-2. 打开 `办公自动化` 页。
-3. 点击 `选择文件夹`，选择 `examples/sample_files`。
-4. 选择复制或移动模式。
-5. 点击 `文件分类`。
+### PDF 拆分
 
-### 3. 重复文件扫描测试
+- 输入一个 PDF 文件；
+- 每页拆成一个独立 PDF；
+- 输出到 `outputs/pdf_split_<文件名>_<时间戳>/`；
+- 输出 `outputs/pdf_split_report_*.xlsx`，记录每页输出路径。
 
-操作步骤：
+### PDF 提取文本
 
-1. 在命令行菜单中选择 `3`，或在 GUI 中点击 `查找重复文件`。
-2. 输入或选择 `examples/sample_files`。
-3. 示例目录中的 `report.txt` 与 `report_copy.txt` 内容相同，应被识别为重复文件。
-4. 查看 `outputs/duplicate_files_时间戳.csv`。
+- 输入一个 PDF 文件；
+- 输出 `outputs/pdf_text_<文件名>_<时间戳>.txt`；
+- 输出 `outputs/pdf_text_report_*.xlsx`，记录每页字符数和是否提取到文本。
 
-### 4. 批量重命名 dry-run 测试
+### Word 基本信息提取
 
-为避免修改示例目录，建议先复制一份测试目录：
+- 支持 `.docx`；
+- 可输入一个 Word 文件夹，或选择多个 `.docx` 文件；
+- 提取文件名、文件路径、段落数、字数估算；
+- 输出 `outputs/word_info_report_*.xlsx`。
 
-```powershell
-Copy-Item examples\sample_files outputs\rename_test -Recurse -Force
-```
-
-然后在命令行或 GUI 中选择 `outputs/rename_test` 执行重命名预览。确认无误后再执行实际重命名。
-
-## 输出文件说明
+## 输出文件
 
 默认输出目录为 `outputs`，可在 `config.yaml` 中调整。
 
-| 输出类型 | 路径示例 | 说明 |
-| --- | --- | --- |
-| 日志文件 | `outputs/logs/officepilot.log` | 记录运行状态、警告和错误 |
-| 重命名预览报告 | `outputs/batch_rename_dry_run_*.csv` | 批量重命名 dry-run 结果 |
-| 重命名执行报告 | `outputs/batch_rename_*.csv` | 实际重命名结果 |
-| 文件分类报告 | `outputs/classify_files_*.csv` | 文件分类操作记录 |
-| 分类输出目录 | `outputs/classified_*` | 按类型整理后的文件 |
-| 重复文件报告 | `outputs/duplicate_files_*.csv` | 重复文件扫描结果 |
-| Excel 分析报告 | `outputs/excel_analysis_*.md` | Markdown 数据分析报告 |
-| Excel 图表目录 | `outputs/charts_*` | 缺失值图、直方图、相关性热力图 |
+| 输出类型 | 路径示例 |
+| --- | --- |
+| 日志 | `outputs/logs/officepilot.log` |
+| 批量重命名 dry-run | `outputs/batch_rename_dry_run_*.csv` |
+| 批量重命名执行报告 | `outputs/batch_rename_*.csv` |
+| 文件分类报告 | `outputs/classify_files_*.csv` |
+| 重复文件报告 | `outputs/duplicate_files_*.csv` |
+| Excel/CSV 分析 Markdown | `outputs/excel_analysis_*.md` |
+| Excel/CSV 分析 Excel | `outputs/excel_analysis_*.xlsx` |
+| Excel/CSV 分析 Word | `outputs/excel_analysis_*.docx` |
+| Excel/CSV 分析图表 | `outputs/charts_*/*.png` |
+| Excel/CSV 合并 Excel | `outputs/merged_excel_csv_*.xlsx` |
+| Excel/CSV 合并 Markdown | `outputs/merge_report_*.md` |
+| PDF 合并结果 | `outputs/pdf_merged_*.pdf` |
+| PDF 合并报告 | `outputs/pdf_merge_report_*.xlsx` |
+| PDF 拆分目录 | `outputs/pdf_split_*` |
+| PDF 拆分报告 | `outputs/pdf_split_report_*.xlsx` |
+| PDF 文本 | `outputs/pdf_text_*.txt` |
+| PDF 文本报告 | `outputs/pdf_text_report_*.xlsx` |
+| Word 信息报告 | `outputs/word_info_report_*.xlsx` |
 
 ## 项目结构
 
 ```text
 OfficePilot/
-├── main.py                         # 命令行入口
-├── gui.py                          # tkinter GUI 入口
-├── README.md                       # 项目说明文档
-├── TESTING.md                      # 本地测试说明
-├── requirements.txt                # Python 依赖
-├── config.yaml                     # 项目配置
-├── .gitignore
-├── docs/
-│   └── images/                     # GitHub README 截图占位
+├── main.py
+├── gui.py
+├── README.md
+├── TESTING.md
+├── requirements.txt
+├── config.yaml
 ├── examples/
-│   ├── README.md
-│   ├── sample_sales.xlsx           # Excel 示例数据
-│   └── sample_files/               # 文件自动化示例目录
 ├── outputs/
-│   └── .gitkeep                    # 输出目录占位
 └── officepilot/
-    ├── __init__.py
-    ├── config.py                   # 配置加载
-    ├── exceptions.py               # 自定义异常
-    ├── logger.py                   # 日志初始化
-    ├── utils.py                    # 通用工具函数
     ├── automation/
-    │   ├── __init__.py
-    │   └── file_manager.py         # 文件自动化核心逻辑
-    └── excel/
-        ├── __init__.py
-        └── analyzer.py             # Excel 分析核心逻辑
+    │   └── file_manager.py
+    ├── excel/
+    │   └── analyzer.py
+    ├── report/
+    │   └── word_report.py
+    └── document/
+        └── processor.py
 ```
 
-## 配置说明
+## 快速测试
 
-`config.yaml` 可配置以下内容：
+```bash
+python -m compileall .
+python main.py
+python gui.py
+```
 
-- 项目输出目录；
-- 日志级别和日志文件名；
-- 文件分类扩展名映射；
-- 重命名序号位数；
-- 重复文件扫描的大文件提示阈值；
-- Excel 表头扫描行数；
-- 图表生成的数值列数量上限。
-
-## FAQ
-
-### 1. 为什么运行后没有看到输出文件？
-
-请检查 `outputs` 目录。所有报告、图表和日志默认保存在该目录下。GUI 中也可以点击 `打开 outputs 文件夹` 直接查看。
-
-### 2. 批量重命名会不会直接覆盖已有文件？
-
-不会。项目已加入 dry-run 预览和重名冲突检测。如果目标文件名已存在，会在报告中标记为冲突并跳过。
-
-### 3. 文件分类时为什么不能选择 outputs 目录？
-
-为了避免把程序生成的报告和图表再次分类，项目会拒绝将 `outputs` 或其子目录作为分类输入目录。
-
-### 4. Excel 文件无法读取怎么办？
-
-请确认文件格式为 `.xlsx`、`.xls` 或 `.xlsm`，并已安装 `requirements.txt` 中的依赖。`.xlsx` 推荐使用 `openpyxl` 读取。
-
-### 5. GUI 无法启动怎么办？
-
-请确认当前 Python 环境包含 tkinter。Windows 和 macOS 通常默认包含 tkinter；部分 Linux 发行版需要通过系统包管理器安装。
-
-### 6. 图表中文显示异常怎么办？
-
-当前图表标题以英文为主，减少字体兼容问题。如需中文图表，可在后续版本中增加字体配置。
-
-## 后续开发计划
-
-- 增加 Word、PDF 批量处理能力；
-- 增加 Excel 数据清洗、去重、筛选和透视表导出；
-- 增加更多图表类型和图表样式配置；
-- 增加任务配置保存与历史记录查看；
-- 增加单元测试和持续集成配置；
-- 增加可执行文件打包说明。
-
-## 简历项目描述
-
-OfficePilot 是一个基于 Python 的个人办公自动化与 Excel 数据分析工具箱，提供命令行和 tkinter 图形界面双入口。项目实现了批量重命名、文件类型分类、重复文件扫描、Excel 表头识别、缺失值统计、描述性统计、自动图表生成和 Markdown 报告导出等功能。项目采用模块化结构，包含配置管理、日志系统、异常处理和示例数据，适合作为 Python 自动化办公、数据分析和桌面应用开发方向的综合实践项目。
+详细测试步骤见 `TESTING.md`。

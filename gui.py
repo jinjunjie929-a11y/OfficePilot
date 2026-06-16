@@ -13,6 +13,7 @@ from typing import Callable
 
 from officepilot.automation.file_manager import FileAutomation
 from officepilot.config import load_config
+from officepilot.document.processor import DocumentProcessor
 from officepilot.excel.analyzer import ExcelAnalyzer
 from officepilot.exceptions import OfficePilotError
 from officepilot.logger import setup_logger
@@ -22,13 +23,14 @@ class OfficePilotGUI(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("OfficePilot")
-        self.geometry("920x640")
-        self.minsize(820, 560)
+        self.geometry("980x720")
+        self.minsize(880, 640)
 
         self.config_data = load_config()
         self.logger = setup_logger(self.config_data)
         self.file_tool = FileAutomation(self.config_data, self.logger)
         self.excel_tool = ExcelAnalyzer(self.config_data, self.logger)
+        self.document_tool = DocumentProcessor(self.config_data, self.logger)
         self.message_queue: queue.Queue[tuple[str, str, tk.Text]] = queue.Queue()
 
         self.folder_var = tk.StringVar()
@@ -36,6 +38,10 @@ class OfficePilotGUI(tk.Tk):
         self.classify_mode_var = tk.StringVar(value="copy")
         self.excel_file_var = tk.StringVar()
         self.sheet_var = tk.StringVar()
+        self.group_field_var = tk.StringVar()
+        self.word_report_var = tk.BooleanVar(value=False)
+        self.document_path_var = tk.StringVar()
+        self.document_targets: list[Path] = []
         self.status_var = tk.StringVar(value="就绪")
 
         self._build_ui()
@@ -51,11 +57,14 @@ class OfficePilotGUI(tk.Tk):
 
         automation_tab = ttk.Frame(notebook, padding=12)
         excel_tab = ttk.Frame(notebook, padding=12)
+        document_tab = ttk.Frame(notebook, padding=12)
         notebook.add(automation_tab, text="办公自动化")
-        notebook.add(excel_tab, text="Excel 数据分析")
+        notebook.add(excel_tab, text="Excel/CSV 数据分析")
+        notebook.add(document_tab, text="文档处理")
 
         self._build_automation_tab(automation_tab)
         self._build_excel_tab(excel_tab)
+        self._build_document_tab(document_tab)
 
         status_bar = ttk.Label(container, textvariable=self.status_var, anchor=tk.W)
         status_bar.pack(fill=tk.X, pady=(8, 0))
@@ -79,8 +88,12 @@ class OfficePilotGUI(tk.Tk):
         classify_frame = ttk.Frame(parent)
         classify_frame.grid(row=3, column=0, columnspan=3, sticky=tk.W, pady=6)
         ttk.Label(classify_frame, text="分类模式").pack(side=tk.LEFT)
-        ttk.Radiobutton(classify_frame, text="复制", variable=self.classify_mode_var, value="copy").pack(side=tk.LEFT, padx=8)
-        ttk.Radiobutton(classify_frame, text="移动", variable=self.classify_mode_var, value="move").pack(side=tk.LEFT, padx=8)
+        ttk.Radiobutton(classify_frame, text="复制", variable=self.classify_mode_var, value="copy").pack(
+            side=tk.LEFT, padx=8
+        )
+        ttk.Radiobutton(classify_frame, text="移动", variable=self.classify_mode_var, value="move").pack(
+            side=tk.LEFT, padx=8
+        )
         ttk.Button(classify_frame, text="文件分类", command=self._classify_files).pack(side=tk.LEFT, padx=(16, 8))
         ttk.Button(classify_frame, text="查找重复文件", command=self._find_duplicates).pack(side=tk.LEFT)
 
@@ -96,25 +109,67 @@ class OfficePilotGUI(tk.Tk):
 
     def _build_excel_tab(self, parent: ttk.Frame) -> None:
         parent.columnconfigure(1, weight=1)
-        parent.rowconfigure(4, weight=1)
+        parent.rowconfigure(6, weight=1)
 
-        ttk.Label(parent, text="Excel 文件").grid(row=0, column=0, sticky=tk.W, pady=4)
+        ttk.Label(parent, text="Excel/CSV 文件").grid(row=0, column=0, sticky=tk.W, pady=4)
         ttk.Entry(parent, textvariable=self.excel_file_var).grid(row=0, column=1, sticky=tk.EW, padx=8, pady=4)
         ttk.Button(parent, text="选择文件", command=self._choose_excel_file).grid(row=0, column=2, pady=4)
 
         ttk.Label(parent, text="工作表名称或序号").grid(row=1, column=0, sticky=tk.W, pady=4)
         ttk.Entry(parent, textvariable=self.sheet_var, width=24).grid(row=1, column=1, sticky=tk.W, padx=8, pady=4)
-        ttk.Button(parent, text="一键分析", command=self._analyze_excel).grid(row=2, column=0, sticky=tk.W, pady=8)
+
+        ttk.Label(parent, text="分组字段").grid(row=2, column=0, sticky=tk.W, pady=4)
+        ttk.Entry(parent, textvariable=self.group_field_var, width=24).grid(row=2, column=1, sticky=tk.W, padx=8, pady=4)
+
+        ttk.Checkbutton(parent, text="生成 Word 报告", variable=self.word_report_var).grid(
+            row=3, column=1, sticky=tk.W, padx=8, pady=4
+        )
+
+        action_frame = ttk.Frame(parent)
+        action_frame.grid(row=4, column=0, columnspan=3, sticky=tk.W, pady=8)
+        ttk.Button(action_frame, text="一键分析", command=self._analyze_excel).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(action_frame, text="批量合并", command=self._merge_excel_files).pack(side=tk.LEFT)
 
         output_tools = ttk.Frame(parent)
-        output_tools.grid(row=3, column=0, columnspan=3, sticky=tk.W, pady=(8, 0))
+        output_tools.grid(row=5, column=0, columnspan=3, sticky=tk.W, pady=(8, 0))
         ttk.Button(output_tools, text="清空输出", command=lambda: self._clear_output(self.excel_output)).pack(
             side=tk.LEFT, padx=(0, 8)
         )
         ttk.Button(output_tools, text="打开 outputs 文件夹", command=self._open_outputs_folder).pack(side=tk.LEFT)
 
         self.excel_output = self._create_output_box(parent)
-        self.excel_output.grid(row=4, column=0, columnspan=3, sticky=tk.NSEW, pady=(8, 0))
+        self.excel_output.grid(row=6, column=0, columnspan=3, sticky=tk.NSEW, pady=(8, 0))
+
+    def _build_document_tab(self, parent: ttk.Frame) -> None:
+        parent.columnconfigure(1, weight=1)
+        parent.rowconfigure(4, weight=1)
+
+        ttk.Label(parent, text="文件夹或多个文件").grid(row=0, column=0, sticky=tk.W, pady=4)
+        ttk.Entry(parent, textvariable=self.document_path_var).grid(row=0, column=1, sticky=tk.EW, padx=8, pady=4)
+        button_frame = ttk.Frame(parent)
+        button_frame.grid(row=0, column=2, sticky=tk.E, pady=4)
+        ttk.Button(button_frame, text="选择文件夹", command=self._choose_document_folder).pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(button_frame, text="选择多个文件", command=self._choose_document_files).pack(side=tk.LEFT)
+
+        action_frame = ttk.Frame(parent)
+        action_frame.grid(row=1, column=0, columnspan=3, sticky=tk.W, pady=8)
+        ttk.Button(action_frame, text="PDF 合并", command=self._merge_pdfs).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(action_frame, text="PDF 拆分", command=self._split_pdfs).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(action_frame, text="PDF 提取文本", command=self._extract_pdf_text).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(action_frame, text="Word 信息提取", command=self._analyze_word_docs).pack(side=tk.LEFT)
+
+        hint = ttk.Label(parent, text="提示：PDF 合并至少需要 2 个 PDF；PDF 拆分和文本提取会处理当前选择中的所有 PDF。")
+        hint.grid(row=2, column=0, columnspan=3, sticky=tk.W, pady=(0, 8))
+
+        output_tools = ttk.Frame(parent)
+        output_tools.grid(row=3, column=0, columnspan=3, sticky=tk.W, pady=(8, 0))
+        ttk.Button(output_tools, text="清空输出", command=lambda: self._clear_output(self.document_output)).pack(
+            side=tk.LEFT, padx=(0, 8)
+        )
+        ttk.Button(output_tools, text="打开 outputs 文件夹", command=self._open_outputs_folder).pack(side=tk.LEFT)
+
+        self.document_output = self._create_output_box(parent)
+        self.document_output.grid(row=4, column=0, columnspan=3, sticky=tk.NSEW, pady=(8, 0))
 
     @staticmethod
     def _create_output_box(parent: ttk.Frame) -> tk.Text:
@@ -129,14 +184,37 @@ class OfficePilotGUI(tk.Tk):
 
     def _choose_excel_file(self) -> None:
         file_path = filedialog.askopenfilename(
-            title="选择 Excel 文件",
+            title="选择 Excel/CSV 文件",
             filetypes=[
+                ("Excel/CSV 文件", "*.xlsx *.xls *.xlsm *.csv"),
                 ("Excel 文件", "*.xlsx *.xls *.xlsm"),
+                ("CSV 文件", "*.csv"),
                 ("所有文件", "*.*"),
             ],
         )
         if file_path:
             self.excel_file_var.set(file_path)
+
+    def _choose_document_folder(self) -> None:
+        folder = filedialog.askdirectory(title="选择文档文件夹")
+        if folder:
+            path = Path(folder)
+            self.document_targets = [path]
+            self.document_path_var.set(str(path))
+
+    def _choose_document_files(self) -> None:
+        files = filedialog.askopenfilenames(
+            title="选择 Word/PDF 文件",
+            filetypes=[
+                ("Word/PDF 文件", "*.pdf *.docx"),
+                ("PDF 文件", "*.pdf"),
+                ("Word 文件", "*.docx"),
+                ("所有文件", "*.*"),
+            ],
+        )
+        if files:
+            self.document_targets = [Path(file) for file in files]
+            self.document_path_var.set("; ".join(str(path) for path in self.document_targets))
 
     def _preview_rename(self) -> None:
         folder = self._get_required_path(self.folder_var, "请选择需要重命名的文件夹。")
@@ -233,26 +311,133 @@ class OfficePilotGUI(tk.Tk):
         self._run_task("正在扫描重复文件...", task, self.automation_output)
 
     def _analyze_excel(self) -> None:
-        excel_path = self._get_required_path(self.excel_file_var, "请选择需要分析的 Excel 文件。")
+        excel_path = self._get_required_path(self.excel_file_var, "请选择需要分析的 Excel/CSV 文件。")
         if excel_path is None:
             return
         sheet = self._parse_sheet_value(self.sheet_var.get())
+        group_field = self.group_field_var.get().strip() or None
+        generate_word_report = self.word_report_var.get()
 
         def task() -> str:
-            result = self.excel_tool.analyze(excel_path, sheet)
-            chart_lines = "\n".join(f"- {path.resolve()}" for path in result.chart_paths)
+            result = self.excel_tool.analyze(
+                excel_path,
+                sheet,
+                group_field=group_field,
+                generate_word_report=generate_word_report,
+            )
+            chart_lines = "\n".join(f"- {path.resolve()}" for path in result.chart_paths) or "- 未生成图表"
+            word_line = (
+                f"- Word 报告：{result.word_report_path.resolve()}\n"
+                if result.word_report_path
+                else ""
+            )
             return (
-                f"Excel 分析完成。\n"
+                f"Excel/CSV 分析完成。\n"
                 f"数据规模：{result.rows} 行 x {result.columns} 列\n"
                 f"表头位置：第 {result.header_row} 行\n"
                 f"生成文件：\n"
                 f"- Markdown 报告：{result.report_path.resolve()}\n"
+                f"- Excel 分析结果：{result.excel_result_path.resolve()}\n"
+                f"{word_line}"
                 f"图表数量：{len(result.chart_paths)}\n"
                 f"图表文件：\n"
                 f"{chart_lines}"
             )
 
-        self._run_task("正在分析 Excel 文件...", task, self.excel_output)
+        self._run_task("正在分析 Excel/CSV 文件...", task, self.excel_output)
+
+    def _merge_excel_files(self) -> None:
+        folder = filedialog.askdirectory(title="选择需要批量合并的文件夹")
+        if not folder:
+            return
+        folder_path = Path(folder)
+
+        def task() -> str:
+            result = self.excel_tool.merge_files(folder_path)
+            return (
+                f"Excel/CSV 批量合并完成。\n"
+                f"合并文件数：{len(result.source_files)}\n"
+                f"合并结果规模：{result.rows} 行 x {result.columns} 列\n"
+                f"生成文件：\n"
+                f"- 合并 Excel：{result.merged_excel_path.resolve()}\n"
+                f"- Markdown 合并报告：{result.report_path.resolve()}"
+            )
+
+        self._run_task("正在批量合并 Excel/CSV 文件...", task, self.excel_output)
+
+    def _merge_pdfs(self) -> None:
+        targets = self._get_document_targets()
+        if not targets:
+            return
+
+        def task() -> str:
+            result = self.document_tool.merge_pdfs(targets)
+            return (
+                f"PDF 合并完成。\n"
+                f"来源文件数：{len(result.source_files)}\n"
+                f"总页数：{result.page_count}\n"
+                f"生成文件：\n"
+                f"- 合并 PDF：{result.merged_pdf_path.resolve()}\n"
+                f"- Excel 结果：{result.excel_report_path.resolve()}"
+            )
+
+        self._run_task("正在合并 PDF...", task, self.document_output)
+
+    def _split_pdfs(self) -> None:
+        targets = self._get_document_targets()
+        if not targets:
+            return
+
+        def task() -> str:
+            pdfs = self.document_tool._collect_files(targets, {".pdf"})
+            if not pdfs:
+                raise ValueError("当前选择中没有 PDF 文件")
+            lines = ["PDF 拆分完成。", f"处理文件数：{len(pdfs)}", "生成文件："]
+            for pdf_path in pdfs:
+                result = self.document_tool.split_pdf(pdf_path)
+                lines.append(f"- {pdf_path.name}: 输出目录 {result.output_dir.resolve()}")
+                lines.append(f"  Excel 结果：{result.excel_report_path.resolve()}")
+            return "\n".join(lines)
+
+        self._run_task("正在拆分 PDF...", task, self.document_output)
+
+    def _extract_pdf_text(self) -> None:
+        targets = self._get_document_targets()
+        if not targets:
+            return
+
+        def task() -> str:
+            pdfs = self.document_tool._collect_files(targets, {".pdf"})
+            if not pdfs:
+                raise ValueError("当前选择中没有 PDF 文件")
+            lines = ["PDF 文本提取完成。", f"处理文件数：{len(pdfs)}", "生成文件："]
+            for pdf_path in pdfs:
+                result = self.document_tool.extract_pdf_text(pdf_path)
+                lines.append(f"- {pdf_path.name}: 文本 {result.text_path.resolve()}")
+                lines.append(f"  Excel 结果：{result.excel_report_path.resolve()}")
+            return "\n".join(lines)
+
+        self._run_task("正在提取 PDF 文本...", task, self.document_output)
+
+    def _analyze_word_docs(self) -> None:
+        targets = self._get_document_targets()
+        if not targets:
+            return
+
+        def task() -> str:
+            result = self.document_tool.analyze_word_documents(targets)
+            success_count = sum(1 for row in result.rows if row.get("status") == "success")
+            failed_count = sum(1 for row in result.rows if row.get("status") == "failed")
+            return (
+                f"Word 基本信息提取完成。\n"
+                f"记录数：{len(result.rows)}\n"
+                f"成功：{success_count}\n"
+                f"失败：{failed_count}\n"
+                f"生成文件：\n"
+                f"- Excel 结果：{result.excel_report_path.resolve()}"
+            )
+
+        self._run_task("正在提取 Word 基本信息...", task, self.document_output)
 
     def _get_required_path(self, variable: tk.StringVar, error_message: str) -> Path | None:
         raw_path = variable.get().strip().strip('"').strip("'").strip("“”").strip("‘’")
@@ -260,6 +445,20 @@ class OfficePilotGUI(tk.Tk):
             messagebox.showerror("输入错误", error_message)
             return None
         return Path(raw_path)
+
+    def _get_document_targets(self) -> list[Path] | None:
+        if self.document_targets:
+            return self.document_targets
+        raw_value = self.document_path_var.get().strip()
+        if not raw_value:
+            messagebox.showerror("输入错误", "请选择文档文件夹或一个/多个 Word/PDF 文件。")
+            return None
+        targets = [Path(item.strip().strip('"').strip("'")) for item in raw_value.split(";") if item.strip()]
+        if not targets:
+            messagebox.showerror("输入错误", "请选择文档文件夹或一个/多个 Word/PDF 文件。")
+            return None
+        self.document_targets = targets
+        return targets
 
     @staticmethod
     def _parse_sheet_value(raw_value: str) -> str | int:

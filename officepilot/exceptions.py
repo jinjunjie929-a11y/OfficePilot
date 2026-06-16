@@ -12,3 +12,7 @@ class FileAutomationError(OfficePilotError):
 
 class ExcelAnalysisError(OfficePilotError):
     """Raised when Excel analysis fails."""
+
+
+class DocumentProcessingError(OfficePilotError):
+    """Raised when Word/PDF document processing fails."""
